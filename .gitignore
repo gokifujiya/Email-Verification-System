@@ -16,3 +16,4 @@ composer.lock
 
 # Postfix example configs only (no real credentials)
 !docs/postfix/*.example
+.env
