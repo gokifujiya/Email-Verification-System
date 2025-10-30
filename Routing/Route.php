@@ -16,6 +16,12 @@ class Route
         $this->handler = $handler;
     }
 
+    public static function get(string $path, $handler)  { return static::add('GET',  $path, $handler); }
+    public static function post(string $path, $handler) { return static::add('POST', $path, $handler); }
+    public static function match(array $methods, string $path, $handler) {
+        foreach ($methods as $m) static::add(strtoupper($m), $path, $handler);
+    }
+
     public static function create(string $path, ?callable $handler = null): self
     {
         return new self($path, $handler);
@@ -60,21 +66,30 @@ class Route
         return $key;
     }
 
-    /**
-     * Create a signed URL for this route: adds exp and signature.
-     */
+
+    // Replace the whole getSignedURL() with:
     public function getSignedURL(array $queryParameters, int $ttlSeconds = 3600): string
     {
         $secret = $this->getSecretKey();
         $base   = $this->getBaseURL();
 
-        $queryParameters['exp'] = time() + $ttlSeconds;
+        $queryParameters['expiration'] = time() + $ttlSeconds;
 
-        $unsigned = $this->buildCanonical($base, $queryParameters);
-        $sig      = hash_hmac('sha256', $unsigned, $secret);
+        // canonicalize params first (sorted)
+        $params = $queryParameters;
+        ksort($params);
 
-        return $this->appendQuery($unsigned, ['signature' => $sig]);
+        // Sign just the params (same as middleware)
+        $sig = \Helpers\Signer::sign($params, $secret);
+
+        // Append signature after sorting
+        $params['signature'] = $sig;
+
+        // Build absolute URL (preserving your scheme/host logic)
+        $unsigned = $this->buildCanonical($base, $params);
+        return $unsigned;
     }
+
 
     /**
      * Verify signature + not expired.

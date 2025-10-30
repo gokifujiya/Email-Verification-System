@@ -23,6 +23,8 @@ require_once __DIR__ . '/../Exceptions/AuthenticationFailureException.php'; // â
 // Route wrapper
 require_once __DIR__ . '/Route.php';
 
+require_once __DIR__ . '/../Controllers/VerifyController.php';
+
 use Response\HTTPRenderer;
 use Response\HTMLRenderer;
 use Response\Render\RedirectRenderer;
@@ -39,7 +41,22 @@ use Types\ValueType;
 use Routing\Route;
 use Exceptions\AuthenticationFailureException;                           // â† add
 
+use Controllers\VerifyController;
+use Middleware\SignedUrlMiddleware;
+
 return [
+    // Email verification routes
+    'verify/email' => Route::create('verify/email', [VerifyController::class, 'verify'])
+        ->setMiddleware(['signature']),   // uses your existing 'signature' alias
+
+    'verify/resend' => \Routing\Route::create('verify/resend', [\Controllers\VerifyController::class, 'resendForm']),
+
+    'form/verify/resend' => \Routing\Route::create('form/verify/resend', [\Controllers\VerifyController::class, 'resend']),
+
+    'verify/sent' => Route::create('verify/sent', function () : HTTPRenderer {
+        return new HTMLRenderer('verify/sent');
+    }),
+ 
     'login' => Route::create('login', function (): HTTPRenderer {
         return new HTMLRenderer('page/login');
     })->setMiddleware(['guest']),

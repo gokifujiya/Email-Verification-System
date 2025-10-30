@@ -1,8 +1,11 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../vendor/autoload.php';
+
 // public/index.php (top, before routes are loaded)
 require_once __DIR__ . '/../Helpers/Settings.php';
+
 \Helpers\Settings::load(__DIR__ . '/../.env');
 
 set_include_path(get_include_path() . PATH_SEPARATOR . realpath(__DIR__ . '/..'));
