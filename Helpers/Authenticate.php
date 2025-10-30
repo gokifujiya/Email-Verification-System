@@ -1,76 +1,111 @@
 <?php
 namespace Helpers;
 
-use Database\DataAccess\DAOFactory;
-use Exceptions\AuthenticationFailureException;
-use Models\User;
+use PDO;
+use Exception;
 
-class Authenticate
+final class Authenticate
 {
-    private static ?User $authenticatedUser = null;
-    private const USER_ID_SESSION_KEY = 'user_id';
+    private static function pdo(): PDO {
+        $dsn = sprintf(
+            'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
+            Settings::env('DB_HOST', '127.0.0.1'),
+            Settings::env('DB_PORT', '3306'),
+            Settings::env('DB_DATABASE', 'practice_db')
+        );
+        return new PDO(
+            $dsn,
+            Settings::env('DB_USERNAME', 'appuser'),
+            Settings::env('DB_PASSWORD', ''),
+            [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            ]
+        );
+    }
 
-    public static function loginAsUser(User $user): bool
-    {
-        if ($user->getId() === null) {
-            throw new \Exception('Cannot login a user with no ID.');
+    /** Ensure session started */
+    private static function ensureSession(): void {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
         }
-        if (isset($_SESSION[self::USER_ID_SESSION_KEY])) {
-            throw new \Exception('User is already logged in. Logout before continuing.');
-        }
-        $_SESSION[self::USER_ID_SESSION_KEY] = $user->getId();
-        return true;
-    }
-
-    public static function logoutUser(): bool
-    {
-        if (isset($_SESSION[self::USER_ID_SESSION_KEY])) {
-            unset($_SESSION[self::USER_ID_SESSION_KEY]);
-            self::$authenticatedUser = null;
-            return true;
-        }
-        throw new \Exception('No user to logout.');
-    }
-
-    private static function retrieveAuthenticatedUser(): void
-    {
-        if (!isset($_SESSION[self::USER_ID_SESSION_KEY])) return;
-        $userDao = DAOFactory::getUserDAO();
-        self::$authenticatedUser = $userDao->getById((int)$_SESSION[self::USER_ID_SESSION_KEY]);
-    }
-
-    public static function isLoggedIn(): bool
-    {
-        self::retrieveAuthenticatedUser();
-        return self::$authenticatedUser !== null;
-    }
-
-    public static function getAuthenticatedUser(): ?User
-    {
-        self::retrieveAuthenticatedUser();
-        return self::$authenticatedUser;
     }
 
     /**
-     * @throws AuthenticationFailureException
+     * Authenticate by email + password.
+     * Sets $_SESSION['user_id'] on success.
      */
-    public static function authenticate(string $email, string $password): User
+    public static function authenticate(string $email, string $password): void
     {
-        $userDAO = DAOFactory::getUserDAO();
-        self::$authenticatedUser = $userDAO->getByEmail($email);
+        self::ensureSession();
 
-        if (self::$authenticatedUser === null) {
-            throw new AuthenticationFailureException("Could not retrieve user by specified email: {$email}");
+        $pdo = self::pdo();
+        $st = $pdo->prepare(
+            'SELECT id, email, password, username, email_confirmed_at
+             FROM users WHERE email = ? LIMIT 1'
+        );
+        $st->execute([$email]);
+        $user = $st->fetch();
+
+        if (!$user) {
+            error_log("Could not retrieve user by specified email: {$email}");
+            throw new Exception('Invalid credentials');
         }
 
-        $hashedPassword = $userDAO->getHashedPasswordById(self::$authenticatedUser->getId());
-        if (!$hashedPassword || !password_verify($password, $hashedPassword)) {
-            throw new AuthenticationFailureException("Invalid password.");
+        if (!password_verify($password, (string)$user['password'])) {
+            throw new Exception('Invalid credentials');
         }
 
-        // Successful login
-        self::loginAsUser(self::$authenticatedUser);
-        return self::$authenticatedUser;
+        $_SESSION['user_id'] = (int)$user['id'];
+    }
+
+    /** Return the authenticated user row as object or null. */
+    public static function getAuthenticatedUser(): ?object
+    {
+        self::ensureSession();
+        if (empty($_SESSION['user_id'])) return null;
+
+        $pdo = self::pdo();
+        $st  = $pdo->prepare('SELECT id, email, username, email_confirmed_at, created_at, updated_at FROM users WHERE id = ?');
+        $st->execute([ (int)$_SESSION['user_id'] ]);
+        $row = $st->fetch();
+
+        return $row ? (object)$row : null;
+    }
+
+    /** NEW: Compatibility helper that other code expects */
+    public static function isLoggedIn(): bool
+    {
+        self::ensureSession();
+        return !empty($_SESSION['user_id']);
+    }
+
+    /** Optional convenience */
+    public static function getUserId(): ?int
+    {
+        self::ensureSession();
+        return isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+    }
+
+    public static function loginAsUser($user): void
+    {
+        self::ensureSession();
+        // Accept either array/object with id or a scalar id
+        if (is_object($user) && isset($user->id)) {
+            $_SESSION['user_id'] = (int)$user->id;
+        } elseif (is_object($user) && method_exists($user, 'getId')) {
+            $_SESSION['user_id'] = (int)$user->getId();
+        } elseif (is_array($user) && isset($user['id'])) {
+            $_SESSION['user_id'] = (int)$user['id'];
+        } else {
+            throw new Exception('loginAsUser expects a user with an id');
+        }
+    }
+
+    public static function logoutUser(): void
+    {
+        self::ensureSession();
+        unset($_SESSION['user_id']);
     }
 }
 

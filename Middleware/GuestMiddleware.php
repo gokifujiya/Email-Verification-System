@@ -1,20 +1,19 @@
 <?php
 namespace Middleware;
 
-use Helpers\Authenticate;
 use Response\HTTPRenderer;
 use Response\Render\RedirectRenderer;
+use Helpers\Authenticate;
 
 class GuestMiddleware implements Middleware
 {
     public function handle(callable $next): HTTPRenderer
     {
-        error_log('Running authentication check (guest)...');
-
-        // If already logged in, silently send to a safe page
+        // Guests only; if logged in, send to a safe page
         if (Authenticate::isLoggedIn()) {
             return new RedirectRenderer('random/part');
         }
         return $next();
     }
 }
+

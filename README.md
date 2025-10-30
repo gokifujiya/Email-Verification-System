@@ -1,52 +1,66 @@
-# Send-an-Email-5-
+# Email Verification System
 
-This project demonstrates how to send email through **Gmail SMTP** using both:
-1. **Postfix** as a local mail transfer agent (MTA) relay, and  
-2. **PHPMailer** as an application-level mailer in PHP.
+This project is a simple PHP-based web application that demonstrates:
+- User registration and login using hashed passwords
+- Email verification via secure signed URLs
+- Custom middleware architecture (A, B, C, Auth, Guest, SignedUrl)
+- Modular routing and controller system
 
----
+## 🔧 Features
+- **Login/Logout system** using `password_hash()` and `password_verify()`
+- **Email verification** with signed URL expiration
+- **Middleware pipeline** for authentication, session, and security
+- **PHPMailer integration** for sending verification emails
+- **MySQL backend** with PDO
 
-## ✉️ Features
-- Local mail relay (Postfix) → Gmail SMTP  
-- Secure App Password authentication  
-- HTML + Plain-text message templates  
-- Simple examples using PHP’s `mail()` and PHPMailer  
+## 🗂️ Project Structure
+php_dynamic_server_v2/
+├── Controllers/
+├── Middleware/
+├── Helpers/
+├── Models/
+├── public/
+│ └── index.php
+├── Scripts/
+├── Views/
+├── routes.php
+├── .gitignore
+└── README.md
 
----
+## 🛠️ Installation
+```bash
+git clone git@github.com:gokifujiya/Email-Verification-System.git
+cd Email-Verification-System
+composer install
+cp .env.example .env
+php -S 127.0.0.1:8000 -t public
+```
+Update .env with your MySQL and Gmail App Password credentials.
 
-## ⚙️ Setup
-1. Install Postfix and configure relay via Gmail:
-   ```bash
-   sudo apt-get install postfix
-   sudo nano /etc/postfix/main.cf
-   ```
+## ⚙️ Environment Variables
+Key	Description
+DB_HOST	Database host
+DB_PORT	Database port
+DB_DATABASE	Database name
+DB_USERNAME	MySQL username
+DB_PASSWORD	MySQL password
+SIGNATURE_SECRET_KEY	Secret key for signed URL generation
+MAIL_HOST	SMTP server (e.g. smtp.gmail.com)
+MAIL_USERNAME	Your Gmail address
+MAIL_PASSWORD	Gmail App Password
 
-2. Create /etc/postfix/sasl_passwd:
-   ```
-   [smtp.gmail.com]:587 your_email@gmail.com:your_app_password
-   ```
-   Then:
-   ```
-   sudo chmod 600 /etc/postfix/sasl_passwd
-   sudo postmap /etc/postfix/sasl_passwd
-   sudo systemctl reload postfix
-   ```
+## 🧪 Usage
+1. Register with your email and password.
+2. Receive a verification email.
+3. Click the link within 30 minutes to verify.
+4. Login to access protected pages.
 
-3. Create your .env file (not committed):
-   ```
-   SMTP_HOST=smtp.gmail.com
-   SMTP_PORT=587
-   SMTP_USERNAME=your_email@gmail.com
-   SMTP_PASSWORD=your_16char_app_password
-   SMTP_FROM_EMAIL=your_email@gmail.com
-   SMTP_FROM_NAME=PHP App
-   SMTP_TO_EMAIL=recipient@example.com
-   SMTP_TO_NAME=Recipient
-   '''
+## 🧱 Tech Stack
+- PHP 8.3
+- MySQL 8
+- Bootstrap 5 (Frontend)
+- PHPMailer
+- Custom middleware system
 
-## 🧪 Test
-   '''
-   php Scripts/mailing-sample.php
-   php Scripts/phpmailer-sample.php
-   ```
-Check your inbox for “Hello World, From PHPMailer!”.
+## 📄 License
+MIT License © 2025 Goki Fujiya

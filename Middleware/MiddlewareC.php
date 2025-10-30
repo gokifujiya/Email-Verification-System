@@ -3,21 +3,29 @@ namespace Middleware;
 
 use Response\HTTPRenderer;
 
-class MiddlewareC implements Middleware{
+class MiddlewareC implements Middleware {
     public function handle(callable $next): HTTPRenderer
     {
-        // 前処理
+        // ensure session
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+
+        // Preprocess
         error_log(sprintf("Running Middleware %s Preprocess", self::class));
-        $preprocessMessage = "Editing request from middleware {C}! ";
-        $_SESSION['middleware_test_message'] = $_SESSION['middleware_test_message'] . $preprocessMessage;
+        $pre  = "Editing request from middleware {C}! ";
+        $_SESSION['middleware_test_message'] =
+            ($_SESSION['middleware_test_message'] ?? '') . $pre;
 
         $response = $next();
 
-        // 後処理
+        // Postprocess
         error_log(sprintf("Running Middleware %s Postprocess", self::class));
-        $postprocessMessage = "Editing response from middleware {C}! ";
-        $_SESSION['middleware_test_message'] = $_SESSION['middleware_test_message'] . $postprocessMessage;
+        $post = "Editing response from middleware {C}! ";
+        $_SESSION['middleware_test_message'] =
+            ($_SESSION['middleware_test_message'] ?? '') . $post;
 
         return $response;
     }
 }
+

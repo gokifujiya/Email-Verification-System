@@ -1,19 +1,24 @@
-# Environment & private data
+# Ignore environment variables
 .env
-private/
-storage/
-trash_misc/
 
-# OS / IDE / logs
+# Ignore system files
 .DS_Store
+Thumbs.db
+
+# Ignore local dependencies, logs, and caches
+/vendor/
+/node_modules/
+/*.log
 *.log
+
+# Ignore PHP server files
+php_errors.log
+
+# Ignore IDE/project settings
 .vscode/
 .idea/
 
-# Dependencies
-vendor/
-composer.lock
+# Ignore session files
+/tmp/
+sessions/
 
-# Postfix example configs only (no real credentials)
-!docs/postfix/*.example
-.env
